@@ -92,93 +92,170 @@ const AuthModal = ({
   const validateEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
   const validatePhone = (v) => /^[6-9]\d{9}$/.test(v.replace(/[\s\-()]/g, ''));
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (isSubmitting) return;
+  // const handleSubmit = (e) => {
+  //   e.preventDefault();
+  //   if (isSubmitting) return;
 
-    const errors = {};
+  //   const errors = {};
+  //   if (mode === 'login') {
+  //     if (!formData.identifier.trim()) {
+  //       errors.identifier = 'Email or Mobile number is required';
+  //     }
+  //     if (!formData.password) {
+  //       errors.password = 'Password is required';
+  //     }
+  //   } else {
+  //     if (!formData.fullName.trim()) {
+  //       errors.fullName = 'Full name is required';
+  //     }
+  //     if (!formData.email.trim() || !validateEmail(formData.email)) {
+  //       errors.email = 'Valid email is required';
+  //     }
+  //     if (!formData.phone.trim() || !validatePhone(formData.phone)) {
+  //       errors.phone = 'Valid 10-digit Indian mobile required';
+  //     }
+  //     if (!formData.password || formData.password.length < 6) {
+  //       errors.password = 'Password must be at least 6 characters';
+  //     }
+  //     if (!agreeTerms) {
+  //       errors.terms = 'Please accept Terms & Privacy Policy to proceed';
+  //     }
+  //   }
+
+  //   if (Object.keys(errors).length > 0) {
+  //     setFieldErrors(errors);
+  //     return;
+  //   }
+
+  //   setIsSubmitting(true);
+  //   setTimeout(() => {
+  //     setIsSubmitting(false);
+  //     if (mode === 'login') {
+  //       const raw = formData.identifier.trim();
+  //       const displayName = raw.includes('@')
+  //         ? raw.split('@')[0].charAt(0).toUpperCase() + raw.split('@')[0].slice(1)
+  //         : `Member (${raw.slice(-4)})`;
+  //       const loggedUser = {
+  //         name: displayName,
+  //         identifier: raw,
+  //         email: raw.includes('@') ? raw : `${raw}@protinut.in`,
+  //         phone: !raw.includes('@') ? raw : '+91 98765 43210'
+  //       };
+  //       const authenticatedUser = login(loggedUser, rememberMe);
+  //       if (!authenticatedUser) {
+  //         toast.error('Unable to save your login in this browser. Please check browser storage and try again.');
+  //         return;
+  //       }
+  //       if (onLoginSuccess) onLoginSuccess(authenticatedUser);
+  //       onClose();
+  //       toast.success(`Welcome back, ${displayName}!`, {
+  //         style: {
+  //           background: '#15803d',
+  //           color: '#ffffff',
+  //           borderRadius: '12px',
+  //           fontFamily: "'Montserrat', sans-serif",
+  //           fontSize: '13px',
+  //           fontWeight: 700
+  //         }
+  //       });
+  //     } else {
+  //       toast.success('Account created successfully! Please sign in.', {
+  //         style: {
+  //           background: '#15803d',
+  //           color: '#ffffff',
+  //           borderRadius: '12px',
+  //           fontFamily: "'Montserrat', sans-serif",
+  //           fontSize: '13px',
+  //           fontWeight: 700
+  //         }
+  //       });
+  //       setMode('login');
+  //       setFormData((prev) => ({
+  //         ...prev,
+  //         identifier: prev.email || prev.phone,
+  //         password: ''
+  //       }));
+  //     }
+  //   }, 700);
+  // };
+
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (isSubmitting) return;
+
+  const errors = {};
+
+  if (mode === 'login') {
+    if (!formData.identifier.trim()) {
+      errors.identifier = 'Email is required';
+    }
+
+    if (!formData.password) {
+      errors.password = 'Password is required';
+    }
+  } else {
+    if (!formData.fullName.trim()) {
+      errors.fullName = 'Full name is required';
+    }
+
+    if (!formData.email.trim() || !validateEmail(formData.email)) {
+      errors.email = 'Valid email is required';
+    }
+
+    if (!formData.phone.trim() || !validatePhone(formData.phone)) {
+      errors.phone = 'Valid 10-digit Indian mobile required';
+    }
+
+    if (!formData.password || formData.password.length < 6) {
+      errors.password = 'Password must be at least 6 characters';
+    }
+
+    if (!agreeTerms) {
+      errors.terms = 'Please accept Terms & Privacy Policy to proceed';
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    setFieldErrors(errors);
+    return;
+  }
+
+  setIsSubmitting(true);
+
+  try {
     if (mode === 'login') {
-      if (!formData.identifier.trim()) {
-        errors.identifier = 'Email or Mobile number is required';
+      const result = await login(
+        formData.identifier.trim(),
+        formData.password,
+        rememberMe
+      );
+
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
-      if (!formData.password) {
-        errors.password = 'Password is required';
+
+      if (onLoginSuccess) {
+        onLoginSuccess(result.user);
       }
+
+      onClose();
+
+      toast.success('Login successful!');
+
     } else {
-      if (!formData.fullName.trim()) {
-        errors.fullName = 'Full name is required';
-      }
-      if (!formData.email.trim() || !validateEmail(formData.email)) {
-        errors.email = 'Valid email is required';
-      }
-      if (!formData.phone.trim() || !validatePhone(formData.phone)) {
-        errors.phone = 'Valid 10-digit Indian mobile required';
-      }
-      if (!formData.password || formData.password.length < 6) {
-        errors.password = 'Password must be at least 6 characters';
-      }
-      if (!agreeTerms) {
-        errors.terms = 'Please accept Terms & Privacy Policy to proceed';
-      }
+      toast.error('Registration API integration is pending.');
     }
 
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
+  } catch (error) {
+    console.error('Authentication error:', error);
+    toast.error('Something went wrong. Please try again.');
 
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      if (mode === 'login') {
-        const raw = formData.identifier.trim();
-        const displayName = raw.includes('@')
-          ? raw.split('@')[0].charAt(0).toUpperCase() + raw.split('@')[0].slice(1)
-          : `Member (${raw.slice(-4)})`;
-        const loggedUser = {
-          name: displayName,
-          identifier: raw,
-          email: raw.includes('@') ? raw : `${raw}@protinut.in`,
-          phone: !raw.includes('@') ? raw : '+91 98765 43210'
-        };
-        const authenticatedUser = login(loggedUser, rememberMe);
-        if (!authenticatedUser) {
-          toast.error('Unable to save your login in this browser. Please check browser storage and try again.');
-          return;
-        }
-        if (onLoginSuccess) onLoginSuccess(authenticatedUser);
-        onClose();
-        toast.success(`Welcome back, ${displayName}!`, {
-          style: {
-            background: '#15803d',
-            color: '#ffffff',
-            borderRadius: '12px',
-            fontFamily: "'Montserrat', sans-serif",
-            fontSize: '13px',
-            fontWeight: 700
-          }
-        });
-      } else {
-        toast.success('Account created successfully! Please sign in.', {
-          style: {
-            background: '#15803d',
-            color: '#ffffff',
-            borderRadius: '12px',
-            fontFamily: "'Montserrat', sans-serif",
-            fontSize: '13px',
-            fontWeight: 700
-          }
-        });
-        setMode('login');
-        setFormData((prev) => ({
-          ...prev,
-          identifier: prev.email || prev.phone,
-          password: ''
-        }));
-      }
-    }, 700);
-  };
-
+  } finally {
+    setIsSubmitting(false);
+  }
+};
   return (
     <div
       className="auth-modal-backdrop"

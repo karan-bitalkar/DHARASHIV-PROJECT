@@ -1,19 +1,42 @@
+// import axios from 'axios';
+
+// // Base URL jahan aapka backend chal raha hai
+// const API = axios.create({
+//   baseURL: 'http://localhost:8080/api/v1',
+// });
+
+// // Har request ke saath JWT Token automatically bhejne ke liye interceptor
+// API.interceptors.request.use((req) => {
+//   const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
+//   if (token) {
+//     req.headers.Authorization = `Bearer ${token}`;
+//   }
+//   return req;
+// });
+
 import axios from 'axios';
 
-// Base URL jahan aapka backend chal raha hai
 const API = axios.create({
   baseURL: 'http://localhost:8080/api/v1',
 });
 
-// Har request ke saath JWT Token automatically bhejne ke liye interceptor
-API.interceptors.request.use((req) => {
-  const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
-  if (token) {
-    req.headers.Authorization = `Bearer ${token}`;
-  }
-  return req;
-});
+// JWT Token Interceptor
+API.interceptors.request.use(
+  (config) => {
+    const token =
+      sessionStorage.getItem('accessToken') ||
+      localStorage.getItem('accessToken') ||
+      localStorage.getItem('adminToken') ||
+      localStorage.getItem('token');
 
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 // ==========================================
 // 1. AUTHENTICATION APIs (6)
 // ==========================================
