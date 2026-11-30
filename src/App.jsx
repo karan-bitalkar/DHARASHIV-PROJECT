@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './AuthContext';
 import { CartProvider, useCart } from './CartContext';
@@ -26,24 +26,40 @@ const HONEY_CRUNCH_IMAGE = '/products/range2/honey.png';
 // Pages
 import HomePage from './pages/HomePage';
 import AboutPage from './pages/AboutPage';
-import ProductsPage from './pages/ProductsPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import BenefitsPage from './pages/BenefitsPage';
 import RecipesPage from './pages/RecipesPage';
 import BlogPage from './pages/BlogPage';
 import ContactPage from './pages/ContactPage';
-import CheckoutPage from './pages/CheckoutPage';
 import OrderSuccessPage from './pages/OrderSuccessPage';
 import LoginPage from './pages/LoginPage';
-import CartPage from './pages/CartPage';
 import WishlistPage from './pages/WishlistPage';
-import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
 import AccountPage from './pages/AccountPage';
-const TrackingPage = React.lazy(() => import('./pages/TrackingPage'));
 import AdminProtectedRoute from './AdminProtectedRoute';
 import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import ApiLoginPage from './pages/Login';
+import ApiProductsPage from './pages/Products';
+import ApiCartPage from './pages/Cart';
+import ApiCheckoutPage from './pages/Checkout';
+import ApiOrdersPage from './pages/Orders';
+import ApiTrackOrderPage from './pages/TrackOrder';
+import ApiAdminDashboardPage from './pages/AdminDashboard';
+
+function BackendProtectedRoute({ children, adminOnly = false }) {
+  const location = useLocation();
+  const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
+  const role = localStorage.getItem('role');
+
+  if (!token) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  if (adminOnly && role !== 'ROLE_ADMIN') {
+    return <Navigate to="/products" replace />;
+  }
+  return children;
+}
 
 function AppContent() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -518,15 +534,7 @@ function AppContent() {
           <Route path="/reviews" element={<AboutPage />} />
           <Route
             path="/products"
-            element={
-              <ProductsPage
-                onAddToCart={handleAddToCart}
-                onBuyNow={handleBuyNow}
-                onQuickView={handleOpenQuickView}
-                wishlistItems={wishlistItems}
-                onToggleWishlist={handleToggleWishlist}
-              />
-            }
+            element={<ApiProductsPage />}
           />
           <Route
             path="/products/:id"
@@ -556,11 +564,7 @@ function AppContent() {
           <Route path="/contact" element={<ContactPage />} />
           <Route
             path="/login"
-            element={
-              <LoginPage
-                onLoginSuccess={handleLoginSuccess}
-              />
-            }
+            element={<ApiLoginPage />}
           />
           <Route
             path="/register"
@@ -585,9 +589,7 @@ function AppContent() {
           <Route
             path="/cart"
             element={
-              <ProtectedRoute>
-                <CartPage />
-              </ProtectedRoute>
+              <BackendProtectedRoute><ApiCartPage /></BackendProtectedRoute>
             }
           />
 
@@ -608,9 +610,7 @@ function AppContent() {
           <Route
             path="/checkout"
             element={
-              <ProtectedRoute>
-                <CheckoutPage />
-              </ProtectedRoute>
+              <BackendProtectedRoute><ApiCheckoutPage /></BackendProtectedRoute>
             }
           />
 
@@ -626,9 +626,7 @@ function AppContent() {
           <Route
             path="/orders"
             element={
-              <ProtectedRoute>
-                <OrdersPage />
-              </ProtectedRoute>
+              <BackendProtectedRoute><ApiOrdersPage /></BackendProtectedRoute>
             }
           />
 
@@ -643,30 +641,7 @@ function AppContent() {
 
           <Route
             path="/track-order/:orderId"
-            element={
-              <React.Suspense
-                fallback={(
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    style={{
-                      minHeight: '100dvh',
-                      display: 'grid',
-                      placeItems: 'center',
-                      background: '#F8F3E8',
-                      color: '#3E2723',
-                      fontWeight: 700
-                    }}
-                  >
-                    Loading order tracking...
-                  </div>
-                )}
-              >
-                <ProtectedRoute>
-                  <TrackingPage />
-                </ProtectedRoute>
-              </React.Suspense>
-            }
+            element={<BackendProtectedRoute><ApiTrackOrderPage /></BackendProtectedRoute>}
           />
 
           <Route
@@ -721,9 +696,7 @@ function AppContent() {
           <Route
             path="/admin/dashboard"
             element={
-              <AdminProtectedRoute>
-                <AdminDashboardPage />
-              </AdminProtectedRoute>
+              <BackendProtectedRoute adminOnly><ApiAdminDashboardPage /></BackendProtectedRoute>
             }
           />
           <Route
